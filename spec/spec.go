@@ -11,6 +11,7 @@ import (
 	_ "embed"
 	"encoding/json"
 	"sort"
+	"strings"
 )
 
 //go:embed catalog/EXO-catalog.json
@@ -109,16 +110,26 @@ func Parse(raw []byte) (*Catalog, error) {
 	return &c, nil
 }
 
-// ByNoun groups the catalog's cmdlets by noun, keyed verb -> cmdlet.
+// ByNoun groups the catalog's cmdlets by noun, keyed verb -> cmdlet. The verb key
+// always starts with a capital letter: Exchange exports set-CASMailboxPlan in
+// lower case, and a lookup of "Set" would miss it. The Cmdlet itself is unchanged.
 func (c *Catalog) ByNoun() map[string]map[string]Cmdlet {
 	out := map[string]map[string]Cmdlet{}
 	for _, cm := range c.Cmdlets {
 		if out[cm.Noun] == nil {
 			out[cm.Noun] = map[string]Cmdlet{}
 		}
-		out[cm.Noun][cm.Verb] = cm
+		out[cm.Noun][verbKey(cm.Verb)] = cm
 	}
 	return out
+}
+
+// verbKey returns verb with its first letter in upper case ("set" -> "Set").
+func verbKey(verb string) string {
+	if verb == "" {
+		return verb
+	}
+	return strings.ToUpper(verb[:1]) + verb[1:]
 }
 
 // CRUDVerbs are the verbs that make a noun a full create/read/update/delete
