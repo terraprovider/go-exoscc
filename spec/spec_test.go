@@ -64,3 +64,25 @@ func TestNewRoleGroupParams(t *testing.T) {
 		t.Errorf("New-RoleGroup params: name=%v desc=%v", hasName, hasDesc)
 	}
 }
+
+// Exchange exports set-CASMailboxPlan with a lower-case verb; ByNoun must still
+// list it under "Set".
+func TestByNounVerbCase(t *testing.T) {
+	c, err := Parse([]byte(`{"cmdlets":[
+		{"cmdlet":"Get-CASMailboxPlan","verb":"Get","noun":"CASMailboxPlan"},
+		{"cmdlet":"set-CASMailboxPlan","verb":"set","noun":"CASMailboxPlan"}]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	verbs := c.ByNoun()["CASMailboxPlan"]
+	if _, ok := verbs["Get"]; !ok {
+		t.Error("Get missing")
+	}
+	set, ok := verbs["Set"]
+	if !ok {
+		t.Fatalf("Set missing, got verbs %v", verbs)
+	}
+	if set.Cmdlet != "set-CASMailboxPlan" {
+		t.Errorf("cmdlet name changed to %q", set.Cmdlet)
+	}
+}
